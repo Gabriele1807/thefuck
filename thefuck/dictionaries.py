@@ -234,3 +234,62 @@ SUBCOMMAND_TYPOS = {
         'lsit': 'list',
     },
 }
+
+# ------------------------------------------------- every command, for fuzzy typos
+
+# Commands a typo can be "close" to, when the typo isn't in the maps above.
+# Lowercase. A typed word that is already on PATH is never changed, so
+# listing a program here is harmless.
+COMMANDS = sorted(set(list(TOOLS) + [
+    # Windows cmd built-ins
+    'assoc', 'attrib', 'break', 'call', 'cd', 'chcp', 'chdir', 'cls', 'cmd',
+    'color', 'copy', 'date', 'del', 'dir', 'echo', 'endlocal', 'erase',
+    'exit', 'fc', 'find', 'findstr', 'for', 'format', 'ftype', 'goto',
+    'help', 'icacls', 'if', 'label', 'md', 'mkdir', 'mklink', 'more', 'move',
+    'path', 'pause', 'popd', 'print', 'prompt', 'pushd', 'rd', 'rmdir',
+    'rename', 'ren', 'replace', 'robocopy', 'set', 'setlocal', 'shift',
+    'sort', 'start', 'subst', 'time', 'title', 'tree', 'type', 'ver',
+    'verify', 'vol', 'where', 'xcopy',
+    # Windows tools
+    'ipconfig', 'ping', 'tracert', 'nslookup', 'netstat', 'taskkill',
+    'tasklist', 'shutdown', 'systeminfo', 'hostname', 'whoami', 'net', 'sc',
+    'reg', 'regedit', 'notepad', 'explorer', 'calc', 'mspaint', 'msconfig',
+    'taskmgr', 'control', 'cleanmgr', 'diskpart', 'chkdsk', 'sfc',
+    'powershell', 'pwsh', 'wt', 'setx', 'certutil', 'msiexec', 'choco',
+    'winget', 'curl', 'tar', 'ssh', 'scp', 'sysdm',
+    # PowerShell cmdlets and aliases
+    'get-childitem', 'get-content', 'set-location', 'get-location',
+    'get-process', 'stop-process', 'get-help', 'remove-item', 'copy-item',
+    'move-item', 'new-item', 'get-item', 'clear-host', 'invoke-webrequest',
+    'invoke-restmethod', 'test-path', 'get-command', 'select-string',
+    'measure-object', 'out-file', 'get-date', 'get-service', 'start-service',
+    'stop-service', 'get-childitem', 'gci', 'gc', 'gl', 'gp', 'iwr', 'irm',
+    'ni', 'rni', 'sl', 'sls', 'ii', 'iex',
+    # Development tools
+    'git', 'npm', 'npx', 'node', 'yarn', 'pnpm', 'python', 'python3', 'py',
+    'pip', 'pip3', 'docker', 'docker-compose', 'kubectl', 'java', 'javac',
+    'mvn', 'gradle', 'go', 'cargo', 'rustc', 'gcc', 'g++', 'make', 'cmake',
+    'tsc', 'eslint', 'prettier', 'jest', 'code', 'gh', 'ng', 'vite', 'next',
+    'deno', 'bun', 'php', 'ruby', 'gem', 'bundle', 'dotnet', 'az', 'aws',
+    'gcloud', 'terraform', 'helm', 'firebase', 'vercel', 'netlify', 'heroku',
+    # Linux / macOS
+    'ls', 'cat', 'grep', 'sed', 'awk', 'find', 'chmod', 'chown', 'sudo',
+    'apt', 'apt-get', 'yum', 'dnf', 'brew', 'unzip', 'gzip', 'wget', 'pwd',
+    'mkdir', 'rm', 'cp', 'mv', 'touch', 'less', 'head', 'tail', 'kill',
+    'top', 'df', 'du', 'ps', 'man', 'which', 'echo', 'clear', 'history',
+    'export', 'source', 'alias', 'nano', 'vim', 'open', 'xargs', 'diff',
+]))
+
+# Commands that change or delete something. A typo is never *guessed* into
+# one of these (`git sta` must not become `git stash`); the explicit typo
+# maps above still fix the words they list.
+FUZZY_EXCLUDED = frozenset([
+    'stash', 'reset', 'clean', 'rm', 'restore', 'push',
+    'rebase', 'merge', 'revert', 'prune', 'gc', 'reflog', 'filter-branch',
+    'mv', 'remove', 'uninstall', 'unpublish', 'publish', 'deprecate',
+    'del', 'erase', 'rd', 'rmdir', 'rmi', 'format', 'shutdown', 'taskkill',
+    'reg', 'regedit', 'diskpart', 'chkdsk', 'sc', 'net', 'msiexec', 'move',
+    'rename', 'ren', 'cp', 'kill', 'stop', 'sudo', 'chmod', 'chown', 'sl',
+    'stop-process', 'stop-service', 'remove-item', 'move-item', 'copy-item',
+    'rni', 'ni', 'iex', 'irm', 'iwr', 'stop', 'down',
+])

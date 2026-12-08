@@ -611,6 +611,13 @@ docker, pip and winget sub-commands (`git branc` &rarr; `git branch`,
 `clr` &rarr; `cls`, `cd..` &rarr; `cd ..`). It runs before the other rules, so
 with the default `require_confirmation = False` these fixes run at once.
 
+Typos with missing or swapped letters are fixed too (`dri` &rarr; `dir`,
+`ipconf` &rarr; `ipconfig`, `git comt` &rarr; `git commit`), as long as only
+one command is close enough. Commands that change or delete something
+(`stash`, `reset`, `push`, `rm`, `del`, `taskkill`...) are never guessed, so
+`git sta` becomes `git status` and not `git stash`; their typos must be listed
+explicitly.
+
 To add a word, add it to the matching list or map in `thefuck/dictionaries.py`.
 
 ## Developing
