@@ -4,6 +4,13 @@
 [tweet](https://twitter.com/liamosaur/status/506975850596536320),
 that corrects errors in previous console commands.
 
+> **This fork** works out of the box on **Windows** (Command Prompt, Windows
+> PowerShell, PowerShell 7, Git Bash) as well as Linux and macOS, lets you
+> **pick your own word** instead of `fuck`, and configures every shell for all
+> future sessions with a single command: `thefuck --setup`.
+> [Jump to the Windows quick start](#windows) &middot;
+> [Guida rapida in italiano](#guida-rapida-in-italiano)
+
 
 Is *The Fuck* too slow? [Try the experimental instant mode!](#experimental-instant-mode)
 
@@ -94,7 +101,9 @@ Reading package lists... Done
 ## Contents
 
 1. [Requirements](#requirements)
-2. [Installations](#installation)
+2. [Installation](#installation)
+   - [Windows](#windows)
+   - [Choosing your own word](#choosing-your-own-word)
 3. [Updating](#updating)
 4. [How it works](#how-it-works)
 5. [Creating your own rules](#creating-your-own-rules)
@@ -102,57 +111,80 @@ Reading package lists... Done
 7. [Third party packages with rules](#third-party-packages-with-rules)
 8. [Experimental instant mode](#experimental-instant-mode)
 9. [Developing](#developing)
-10. [License](#license-mit)
+10. [Guida rapida in italiano](#guida-rapida-in-italiano)
+11. [License](#license-mit)
 
 ## Requirements
 
-- python (3.5+)
+- python (3.7+)
 - pip
-- python-dev
+- python-dev (Linux only)
 
 ##### [Back to Contents](#contents)
 
 ## Installation
 
-On macOS or Linux, you can install *The Fuck* via [Homebrew][homebrew]:
+### Windows
+
+1. Install [Python 3](https://www.python.org/downloads/) (tick *"Add python.exe
+   to PATH"*) or run `winget install Python.Python.3.13`.
+2. Open **PowerShell** and run:
+
+```powershell
+irm https://raw.githubusercontent.com/Gabriele1807/thefuck/master/install.ps1 | iex
+```
+
+   Want another word instead of `fuck`? Set it first:
+
+```powershell
+$env:THEFUCK_ALIAS = 'bro'; irm https://raw.githubusercontent.com/Gabriele1807/thefuck/master/install.ps1 | iex
+```
+
+3. Open a **new** terminal window. Done: after a command fails, type `fuck`
+   (or your word) in cmd, Windows PowerShell, PowerShell 7, Windows Terminal,
+   the VS Code terminal or Git Bash.
+
+The script installs the package with `pip install --user` and then runs
+`thefuck --setup`, so you can also do it by hand:
+
+```powershell
+python -m pip install --user https://github.com/Gabriele1807/thefuck/archive/refs/heads/master.zip
+python -m thefuck --setup
+```
+
+What `thefuck --setup` does on Windows:
+
+| Shell | How the alias is made available |
+|-------|---------------------------------|
+| Command Prompt (`cmd.exe`) | a small `fuck.cmd` in `%LOCALAPPDATA%\thefuck\bin`, added to your user `PATH`. It runs inside your cmd session, so a fixed `cd` really changes folder |
+| Windows PowerShell 5.1 / PowerShell 7+ | a `fuck` function in `$PROFILE.CurrentUserAllHosts` (`profile.ps1`, loaded by every host: console, Windows Terminal, VS Code, ISE). If scripts are disabled (execution policy `Restricted`) it offers to set `RemoteSigned` **for your user only**, otherwise the profile would never be loaded |
+| Git Bash | the usual `eval "$(thefuck --alias)"` line in `~/.bashrc` |
+
+It also adds the folder of `thefuck.exe` to your `PATH` when pip put it
+somewhere that isn't (the classic *"Scripts is not on PATH"* warning).
+No administrator rights are needed and nothing is changed outside your user.
+
+### Linux and macOS
+
+Install the package with pip (or `pipx`):
 
 ```bash
-brew install thefuck
+pip3 install --user https://github.com/Gabriele1807/thefuck/archive/refs/heads/master.zip
+thefuck --setup
 ```
 
-On Ubuntu / Mint, install *The Fuck* with the following commands:
-```bash
-sudo apt update
-sudo apt install python3-dev python3-pip python3-setuptools
-pip3 install thefuck --user
-```
+`thefuck --setup` adds the alias to the config of every shell you have
+(`~/.bashrc` or `~/.bash_profile`, `~/.zshrc`, `~/.config/fish/config.fish`,
+the PowerShell profile if `pwsh` is installed), inside a block marked
+`# >>> thefuck >>>` that is replaced when you run it again. Reload your shell
+config (the command is printed) or open a new terminal.
 
-On FreeBSD, install *The Fuck* with the following commands:
-```bash
-pkg install thefuck
-```
-
-On ChromeOS, install *The Fuck* using [chromebrew](https://github.com/skycocker/chromebrew) with the following command:
-```bash
-crew install thefuck
-```
-
-On Arch based systems, install *The Fuck* with the following command:
-```
-sudo pacman -S thefuck
-```
-
-On other systems, install *The Fuck*  by using `pip`:
-
-```bash
-pip install thefuck
-```
-
-[Alternatively, you may use an OS package manager (OS X, Ubuntu, Arch).](https://github.com/nvbn/thefuck/wiki/Installation)
+The upstream package is also available from Homebrew (`brew install thefuck`),
+apt, pacman, pkg and chromebrew, without the Windows changes of this fork.
 
 <a href='#manual-installation' name='manual-installation'>#</a>
-It is recommended that you place this command in your `.bash_profile`,
-`.bashrc`, `.zshrc` or other startup script:
+If you prefer to edit your startup script yourself, put this in your
+`.bash_profile`, `.bashrc`, `.zshrc` or other startup script:
 
 ```bash
 eval $(thefuck --alias)
@@ -164,6 +196,22 @@ eval $(thefuck --alias FUCK)
 
 Changes are only available in a new shell session. To make changes immediately
 available, run `source ~/.bashrc` (or your shell config file like `.zshrc`).
+
+### Choosing your own word
+
+Don't like swearing at your terminal (or at work)? Pick any word made of
+letters, digits, `-` and `_`:
+
+```bash
+thefuck --setup bro        # now type `bro` after a mistake
+thefuck --setup oops       # change it again whenever you want
+thefuck --setup            # re-apply the current word (e.g. after an update)
+```
+
+Every shell is updated, the old word is removed, and the word is saved as
+`alias` in `settings.py`, so `thefuck --alias` uses it too. Shell built-ins
+(`cd`, `ls`, `dir`...) are refused, and you're asked before hiding an existing
+program. Add `-y` to answer yes to every question.
 
 To run fixed commands without confirmation, use the `--yeah` option (or just `-y` for short, or `--hard` if you're especially frustrated):
 
@@ -181,17 +229,25 @@ fuck -r
 
 ## Updating
 
+Run the installation command again (on Windows the `install.ps1` one-liner),
+then `thefuck --setup` to refresh the shell integration:
+
 ```bash
-pip3 install thefuck --upgrade
+pip3 install --user --upgrade https://github.com/Gabriele1807/thefuck/archive/refs/heads/master.zip
+thefuck --setup
 ```
 
 **Note: Alias functionality was changed in v1.34 of *The Fuck***
 
 ## Uninstall
 
-To remove *The Fuck*, reverse the installation process:
-- erase or comment *thefuck* alias line from your Bash, Zsh, Fish, Powershell, tcsh, ... shell config
-- use your package manager (brew, pip3, pkg, crew, pip) to uninstall the binaries
+```bash
+thefuck --uninstall     # removes everything --setup added, in every shell
+pip uninstall thefuck
+```
+
+If you configured the alias by hand, erase or comment the *thefuck* alias line
+from your Bash, Zsh, Fish, Powershell, tcsh, ... shell config.
 
 ## How it works
 
@@ -440,6 +496,7 @@ requires_output = True
 Several *The Fuck* parameters can be changed in the file `$XDG_CONFIG_HOME/thefuck/settings.py`
 (`$XDG_CONFIG_HOME` defaults to `~/.config`):
 
+* `alias` &ndash; the word used to call *The Fuck*, by default `fuck` (set it with `thefuck --setup <word>`, which also updates your shells);
 * `rules` &ndash; list of enabled rules, by default `thefuck.const.DEFAULT_RULES`;
 * `exclude_rules` &ndash; list of disabled rules, by default `[]`;
 * `require_confirmation` &ndash; requires confirmation before running new command, by default `True`;
@@ -548,14 +605,51 @@ eval $(thefuck --alias --enable-experimental-instant-mode)
 
 See [CONTRIBUTING.md](CONTRIBUTING.md)
 
+## Guida rapida in italiano
+
+**Windows** &ndash; installa Python 3 (spunta *"Add python.exe to PATH"*), apri
+PowerShell ed esegui:
+
+```powershell
+irm https://raw.githubusercontent.com/Gabriele1807/thefuck/master/install.ps1 | iex
+```
+
+Per usare una parola diversa da `fuck` (per esempio `bro`):
+
+```powershell
+$env:THEFUCK_ALIAS = 'bro'; irm https://raw.githubusercontent.com/Gabriele1807/thefuck/master/install.ps1 | iex
+```
+
+Poi apri un **nuovo** terminale: dopo un comando sbagliato scrivi la tua
+parola, in cmd, PowerShell, Windows Terminal, VS Code o Git Bash, in tutte le
+sessioni future.
+
+**Linux / macOS** &ndash;
+`pip3 install --user https://github.com/Gabriele1807/thefuck/archive/refs/heads/master.zip`
+e poi `thefuck --setup`.
+
+Comandi utili:
+
+| Comando | Cosa fa |
+|---------|---------|
+| `thefuck --setup bro` | configura (o cambia) la parola in tutte le shell |
+| `thefuck --setup` | riapplica la parola attuale, ad esempio dopo un aggiornamento |
+| `bro -y` | esegue subito la correzione senza chiedere conferma |
+| `bro -r` | riprova finch&eacute; il comando non funziona |
+| `thefuck --uninstall` | rimuove la configurazione da tutte le shell |
+
+Le impostazioni (regole, tempi di attesa, ecc.) sono in
+`%USERPROFILE%\.config\thefuck\settings.py` su Windows e in
+`~/.config/thefuck/settings.py` su Linux/macOS.
+
 ## License MIT
 Project License can be found [here](LICENSE.md).
 
 
 [version-badge]:   https://img.shields.io/pypi/v/thefuck.svg?label=version
 [version-link]:    https://pypi.python.org/pypi/thefuck/
-[workflow-badge]:  https://github.com/nvbn/thefuck/workflows/Tests/badge.svg
-[workflow-link]:   https://github.com/nvbn/thefuck/actions?query=workflow%3ATests
+[workflow-badge]:  https://github.com/Gabriele1807/thefuck/workflows/Tests/badge.svg
+[workflow-link]:   https://github.com/Gabriele1807/thefuck/actions?query=workflow%3ATests
 [coverage-badge]:  https://img.shields.io/coveralls/nvbn/thefuck.svg
 [coverage-link]:   https://coveralls.io/github/nvbn/thefuck
 [license-badge]:   https://img.shields.io/badge/license-MIT-007EC7.svg
