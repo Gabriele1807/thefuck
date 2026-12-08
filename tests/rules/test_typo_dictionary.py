@@ -22,6 +22,15 @@ from thefuck.types import Command
     ('dri', 'dir'),
     ('clr', 'cls'),
     ('cd..', 'cd ..'),
+    # missing letters
+    ('dri', 'dir'),
+    ('mkdr', 'mkdir'),
+    ('ipconf', 'ipconfig'),
+    ('git comt', 'git commit'),
+    ('git brch', 'git branch'),
+    ('npm instl', 'npm install'),
+    ('git sta', 'git status'),  # `stash` is never guessed
+    ('git stats', 'git status'),
 ])
 def test_fixes(script, fixed):
     command = Command(script, '')
@@ -40,6 +49,14 @@ def test_fixes(script, fixed):
     'git xyzzy',
     'docker',
     '',
+    # too short, ambiguous, or the typo is a real command
+    'dr',
+    'git ls',
+    'del x',
+    'rmdr',
+    'gcc x',
+    'git del',
+    'git pus',  # `push` is never guessed
 ])
 def test_no_match(script):
     assert not match(Command(script, ''))
