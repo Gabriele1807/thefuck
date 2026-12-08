@@ -52,6 +52,11 @@ def test_command_selector():
 
 @pytest.mark.usefixtures('no_colors')
 class TestSelectCommand(object):
+    @pytest.fixture(autouse=True)
+    def confirmation(self, settings):
+        # the default is no confirmation; these tests are about the prompt
+        settings.require_confirmation = True
+
     @pytest.fixture
     def commands_with_side_effect(self):
         return [CorrectedCommand('ls', lambda *_: None, 100),

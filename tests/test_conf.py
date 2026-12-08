@@ -146,3 +146,8 @@ def test_get_user_dir_path(mocker, os_environ, settings, legacy_dir_exists,
 
     path = settings._get_user_dir_path().as_posix()
     assert path == os.path.expanduser(result)
+
+
+def test_require_confirmation_is_off_by_default():
+    from thefuck import const
+    assert const.DEFAULT_SETTINGS['require_confirmation'] is False

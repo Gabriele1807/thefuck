@@ -499,7 +499,7 @@ Several *The Fuck* parameters can be changed in the file `$XDG_CONFIG_HOME/thefu
 * `alias` &ndash; the word used to call *The Fuck*, by default `fuck` (set it with `thefuck --setup <word>`, which also updates your shells);
 * `rules` &ndash; list of enabled rules, by default `thefuck.const.DEFAULT_RULES`;
 * `exclude_rules` &ndash; list of disabled rules, by default `[]`;
-* `require_confirmation` &ndash; requires confirmation before running new command, by default `True`;
+* `require_confirmation` &ndash; requires confirmation before running new command, by default `False` (the fix runs at once; set `True` to get the `[enter/↑/↓/ctrl+c]` prompt back);
 * `wait_command` &ndash; the max amount of time in seconds for getting previous command output;
 * `no_colors` &ndash; disable colored output;
 * `priority` &ndash; dict with rules priorities, rule with lower `priority` will be matched first;
@@ -600,6 +600,18 @@ eval $(thefuck --alias --enable-experimental-instant-mode)
 ```
 
 ##### [Back to Contents](#contents)
+
+### Typo dictionary
+
+The `typo_dictionary` rule fixes common typos from the word lists in
+[`thefuck/dictionaries.py`](thefuck/dictionaries.py): git, npm, yarn, pnpm,
+docker, pip and winget sub-commands (`git branc` &rarr; `git branch`,
+`npm isntall` &rarr; `npm install`), typos of the programs themselves
+(`nmp`, `gti`, `pyhton`) and Windows cmd built-ins (`dri` &rarr; `dir`,
+`clr` &rarr; `cls`, `cd..` &rarr; `cd ..`). It runs before the other rules, so
+with the default `require_confirmation = False` these fixes run at once.
+
+To add a word, add it to the matching list or map in `thefuck/dictionaries.py`.
 
 ## Developing
 
