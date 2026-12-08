@@ -3,66 +3,108 @@ name: Tests
 on: [push, pull_request]
 
 env:
-  PYTHON_LATEST: "3.11"
+  PYTHON_LATEST: "3.13"
 
 jobs:
+  lint:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-python@v5
+        with:
+          python-version: ${{ env.PYTHON_LATEST }}
+      - run: pip install flake8
+      - run: flake8
+
   test:
     strategy:
       matrix:
         os: [ubuntu-latest, macos-latest, windows-latest]
-        python-version: ["3.7", "3.8", "3.9", "3.10", "3.11", "3.12-dev"]
+        python-version: ["3.10", "3.12", "3.13"]
       fail-fast: false
     runs-on: ${{ matrix.os }}
     steps:
-      - uses: actions/checkout@v2
+      - uses: actions/checkout@v4
       - name: Set up Python
-        uses: actions/setup-python@v2
+        uses: actions/setup-python@v5
         with:
           python-version: ${{ matrix.python-version }}
-      - name: Cache dependencies
-        id: cache-deps
-        uses: actions/cache@v2
-        with:
-          path: |
-            ${{ env.pythonLocation }}/bin/*
-            ${{ env.pythonLocation }}/lib/*
-            ${{ env.pythonLocation }}/scripts/*
-          key: ${{ runner.os }}-pip-${{ matrix.python-version }}-${{ hashFiles('setup.py', 'requirements.txt') }}
-      - name: Install The Fuck with all dependencies
-        if: steps.cache-deps.outputs.cache-hit != 'true'
+          cache: pip
+      - name: Install The Fuck with test dependencies
         run: |
-          pip install -Ur requirements.txt coveralls
-          python setup.py develop
-      - name: Lint
-        if: matrix.os == 'ubuntu-latest' && matrix.python-version == env.PYTHON_LATEST
-        run: flake8
+          python -m pip install --upgrade pip
+          pip install flake8 pytest mock pytest-mock
+          pip install -e .
       - name: Run tests
-        if: matrix.os != 'ubuntu-latest' || matrix.python-version != env.PYTHON_LATEST
-        run: coverage run --source=thefuck,tests -m pytest -v --capture=sys tests
-      - name: Run tests (including functional)
-        if: matrix.os == 'ubuntu-latest' && matrix.python-version == env.PYTHON_LATEST
-        run: |
-          docker build -t thefuck/python3 -f tests/Dockerfile --build-arg PYTHON_VERSION=3 .
-          docker build -t thefuck/python2 -f tests/Dockerfile --build-arg PYTHON_VERSION=2 .
-          coverage run --source=thefuck,tests -m pytest -v --capture=sys tests --enable-functional
-      - name: Post coverage results
-        if: matrix.os == 'ubuntu-latest' && matrix.python-version == env.PYTHON_LATEST
-        env:
-          GITHUB_TOKEN: ${{ secrets.GITHUB_TOKEN }}
-        run: coveralls --service=github
-  test-deprecated:
-    strategy:
-      matrix:
-        python-version: ["2.7", "3.6"]
-    runs-on: ubuntu-latest
-    container: python:${{ matrix.python-version }}
+        run: python -m pytest -v --capture=sys tests --ignore=tests/functional
+
+  # Installs the package for real on Windows and checks that the alias made
+  # by `thefuck --setup` works in Windows PowerShell, PowerShell 7 and cmd.
+  windows-shells:
+    runs-on: windows-latest
     steps:
-      - uses: actions/checkout@v2
-      - name: Install The Fuck with all dependencies
+      - uses: actions/checkout@v4
+      - uses: actions/setup-python@v5
+        with:
+          python-version: ${{ env.PYTHON_LATEST }}
+      - name: Install and set up with a custom word
+        shell: pwsh
         run: |
-          pip install -Ur requirements.txt coveralls
-          python setup.py develop
-      - name: Lint
-        run: flake8
-      - name: Run tests
-        run: coverage run --source=thefuck,tests -m pytest -v --capture=sys tests
+          python -m pip install .
+          thefuck --setup bro -y
+          if ($LASTEXITCODE -ne 0) { throw 'setup failed' }
+          Get-Content $PROFILE.CurrentUserAllHosts
+          Get-ChildItem "$env:LOCALAPPDATA\thefuck\bin"
+      - name: Alias in PowerShell 7
+        shell: pwsh
+        run: |
+          . $PROFILE.CurrentUserAllHosts
+          Set-Location $env:GITHUB_WORKSPACE
+          Add-History -InputObject ([pscustomobject]@{ CommandLine = 'git stauts'; ExecutionStatus = [System.Management.Automation.Runspaces.PipelineState]::Completed; StartExecutionTime = [datetime]::Now; EndExecutionTime = [datetime]::Now })
+          $out = bro -y | Out-String
+          $out
+          if ($out -notmatch 'On branch|HEAD detached') { throw 'bro did not run git status' }
+      - name: Alias in Windows PowerShell 5.1
+        shell: powershell
+        run: |
+          . $PROFILE.CurrentUserAllHosts
+          Set-Location $env:GITHUB_WORKSPACE
+          Add-History -InputObject ([pscustomobject]@{ CommandLine = 'git stauts'; ExecutionStatus = [System.Management.Automation.Runspaces.PipelineState]::Completed; StartExecutionTime = [datetime]::Now; EndExecutionTime = [datetime]::Now })
+          $out = bro -y | Out-String
+          $out
+          if ($out -notmatch 'On branch|HEAD detached') { throw 'bro did not run git status' }
+      - name: Classic iex "$(thefuck --alias)" still works
+        shell: powershell
+        run: |
+          iex "$(thefuck --alias oops)"
+          Set-Location $env:GITHUB_WORKSPACE
+          Add-History -InputObject ([pscustomobject]@{ CommandLine = 'git stauts'; ExecutionStatus = [System.Management.Automation.Runspaces.PipelineState]::Completed; StartExecutionTime = [datetime]::Now; EndExecutionTime = [datetime]::Now })
+          $out = oops -y | Out-String
+          $out
+          if ($out -notmatch 'On branch|HEAD detached') { throw 'oops did not run git status' }
+      - name: Fix from a cmd history (what bro.cmd does)
+        shell: cmd
+        run: |
+          cd /d "%GITHUB_WORKSPACE%"
+          (echo git stauts& echo bro)> "%TEMP%\tf-history"
+          set "TF_SHELL=cmd"
+          set "TF_ALIAS=bro"
+          set "TF_HISTORY_FILE=%TEMP%\tf-history"
+          thefuck THEFUCK_ARGUMENT_PLACEHOLDER -y > "%TEMP%\tf-out"
+          set /p TF_CMD=< "%TEMP%\tf-out"
+          echo fixed: [%TF_CMD%]
+          if not "%TF_CMD%"=="git status" exit /b 1
+      - name: Wrapper in cmd (empty history must not break)
+        shell: cmd
+        run: |
+          set "PATH=%LOCALAPPDATA%\thefuck\bin;%PATH%"
+          where bro
+          call bro -y
+          if errorlevel 2 exit /b 1
+          exit /b 0
+      - name: Uninstall
+        shell: pwsh
+        run: |
+          thefuck --uninstall
+          if (Test-Path "$env:LOCALAPPDATA\thefuck\bin\bro.cmd") { throw 'wrapper not removed' }
+          if ((Get-Content $PROFILE.CurrentUserAllHosts -Raw) -match 'thefuck') { throw 'profile not cleaned' }

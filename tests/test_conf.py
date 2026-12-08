@@ -102,8 +102,31 @@ class TestInitializeSettingsFile(object):
         assert settings_path_mock.open.call_count == 1
         assert const.SETTINGS_HEADER in settings_file_contents
         for setting in const.DEFAULT_SETTINGS.items():
-            assert '# {} = {}\n'.format(*setting) in settings_file_contents
+            assert '# {} = {!r}\n'.format(*setting) in settings_file_contents
         settings_file.close()
+
+
+class TestSaveSetting(object):
+    @pytest.fixture
+    def settings_path(self, settings, tmp_path):
+        settings.user_dir = tmp_path
+        return tmp_path.joinpath('settings.py')
+
+    def test_uncomments_existing_line(self, settings, settings_path):
+        settings_path.write_text(u"# header\n# alias = 'fuck'\n# debug = False\n")
+        settings.save_setting('alias', 'bro')
+        assert settings_path.read_text() == u"# header\nalias = 'bro'\n# debug = False\n"
+        assert settings.alias == 'bro'
+
+    def test_replaces_existing_value(self, settings, settings_path):
+        settings_path.write_text(u"alias = 'bro'\n")
+        settings.save_setting('alias', 'damn')
+        assert settings_path.read_text() == u"alias = 'damn'\n"
+
+    def test_appends_when_missing(self, settings, settings_path):
+        settings_path.write_text(u"debug = True\n")
+        settings.save_setting('alias', 'bro')
+        assert settings_path.read_text() == u"debug = True\nalias = 'bro'\n"
 
 
 @pytest.mark.parametrize('legacy_dir_exists, xdg_config_home, result', [

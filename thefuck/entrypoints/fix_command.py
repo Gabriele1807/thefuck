@@ -10,19 +10,38 @@ from ..ui import select_command
 from ..utils import get_alias, get_all_executables
 
 
+def _is_alias_call(command, alias):
+    """`True` for `fuck`, `fuck -y`, ... (and typos like `fuk`)."""
+    if command.split(' ')[0] == alias:
+        return True
+    return SequenceMatcher(a=alias, b=command).ratio() >= const.DIFF_WITH_ALIAS
+
+
+def _get_history_from_shell():
+    """Newest-first history passed by the shell integration."""
+    if os.environ.get('TF_HISTORY'):
+        return os.environ['TF_HISTORY'].split('\n')[::-1]
+    if os.environ.get('TF_HISTORY_FILE'):  # cmd.exe
+        from ..shells import shell
+        return shell.get_history()[::-1]
+    return None
+
+
 def _get_raw_command(known_args):
     if known_args.force_command:
         return [known_args.force_command]
-    elif not os.environ.get('TF_HISTORY'):
+
+    history = _get_history_from_shell()
+    if history is None:
         return known_args.command
-    else:
-        history = os.environ['TF_HISTORY'].split('\n')[::-1]
-        alias = get_alias()
-        executables = get_all_executables()
-        for command in history:
-            diff = SequenceMatcher(a=alias, b=command).ratio()
-            if diff < const.DIFF_WITH_ALIAS or command in executables:
-                return [command]
+
+    alias = get_alias()
+    executables = get_all_executables()
+    for command in history:
+        command = command.strip()
+        if command and (not _is_alias_call(command, alias)
+                        or command in executables):
+            return [command]
     return []
 
 
@@ -37,6 +56,11 @@ def fix_command(known_args):
             command = types.Command.from_raw_script(raw_command)
         except EmptyCommand:
             logs.debug('Empty command, nothing to do')
+            if os.environ.get('TF_SHELL') == 'cmd':
+                logs.failed(u'Nothing to fix: no previous command in this '
+                            u'Command Prompt session. (In PowerShell? Then '
+                            u'its profile is not loaded: open a new window '
+                            u'or run `thefuck --setup` again.)')
             return
 
         corrected_commands = get_corrected_commands(command)

@@ -46,10 +46,35 @@ class Settings(dict):
     def _init_settings_file(self):
         settings_path = self.user_dir.joinpath('settings.py')
         if not settings_path.is_file():
-            with settings_path.open(mode='w') as settings_file:
+            with settings_path.open(mode='w', encoding='utf-8') as settings_file:
                 settings_file.write(const.SETTINGS_HEADER)
                 for setting in const.DEFAULT_SETTINGS.items():
-                    settings_file.write(u'# {} = {}\n'.format(*setting))
+                    settings_file.write(u'# {} = {!r}\n'.format(*setting))
+
+    def save_setting(self, name, value):
+        """Stores `name = value` in the user's `settings.py`, replacing
+        (or uncommenting) an existing line for the same setting."""
+        import re
+
+        settings_path = self.user_dir.joinpath('settings.py')
+        try:
+            with settings_path.open(encoding='utf-8') as settings_file:
+                lines = settings_file.read().splitlines()
+        except (IOError, OSError):
+            lines = const.SETTINGS_HEADER.splitlines()
+
+        line = u'{} = {!r}'.format(name, value)
+        pattern = re.compile(r'^#?\s*{}\s*='.format(re.escape(name)))
+        for index, current in enumerate(lines):
+            if pattern.match(current):
+                lines[index] = line
+                break
+        else:
+            lines.append(line)
+
+        with settings_path.open(mode='w', encoding='utf-8') as settings_file:
+            settings_file.write(u'\n'.join(lines) + u'\n')
+        self[name] = value
 
     def _get_user_dir_path(self):
         """Returns Path object representing the user config resource"""

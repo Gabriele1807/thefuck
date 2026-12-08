@@ -72,3 +72,28 @@ class TestRerun(object):
         rerun._kill_process(proc)
         proc.kill.assert_called_once_with()
         logs_mock.debug.assert_called_once()
+
+
+@pytest.mark.parametrize('output, console_encoding, expected', [
+    (b'ok \xc3\xa8', None, u'ok \xe8'),
+    # "non è riconosciuto" printed by an Italian cmd.exe in cp850
+    (b'non \x8a riconosciuto', 'cp850', u'non \xe8 riconosciuto'),
+    (b'bad \xff', None, u'bad �')])
+def test_decode(monkeypatch, output, console_encoding, expected):
+    monkeypatch.setattr('thefuck.output_readers.rerun.get_console_encoding',
+                        lambda: console_encoding)
+    assert rerun._decode(output) == expected
+
+
+@patch('thefuck.output_readers.rerun._wait_output', return_value=True)
+@patch('thefuck.output_readers.rerun.Popen')
+def test_get_output_uses_shell_rerun_args(popen_mock, wait_output_mock,
+                                          set_shell):
+    from thefuck.shells import Powershell
+
+    set_shell(Powershell)
+    popen_mock.return_value.stdout.read.return_value = b'out'
+    assert rerun.get_output('ls', 'ls') == 'out'
+    args, kwargs = popen_mock.call_args
+    assert args[0][0] in ('pwsh', 'powershell')
+    assert kwargs['shell'] is False

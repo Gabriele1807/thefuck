@@ -90,10 +90,21 @@ def debug_time(msg):
         debug(u'{} took: {}'.format(msg, datetime.now() - started))
 
 
+def _alias():
+    from .utils import get_alias
+    return get_alias()
+
+
 def how_to_configure_alias(configuration_details):
-    print(u"Seems like {bold}fuck{reset} alias isn't configured!".format(
+    print(u"Seems like {bold}{alias}{reset} alias isn't configured!".format(
+        alias=_alias(),
         bold=color(colorama.Style.BRIGHT),
         reset=color(colorama.Style.RESET_ALL)))
+    print(u"Run {bold}thefuck --setup{reset} to configure every shell "
+          u"(or {bold}thefuck --setup <word>{reset} to use your own "
+          u"word).".format(
+              bold=color(colorama.Style.BRIGHT),
+              reset=color(colorama.Style.RESET_ALL)))
 
     if configuration_details:
         print(
@@ -106,19 +117,21 @@ def how_to_configure_alias(configuration_details):
 
         if configuration_details.can_configure_automatically:
             print(
-                u"Or run {bold}fuck{reset} a second time to configure"
+                u"Or run {bold}{alias}{reset} a second time to configure"
                 u" it automatically.".format(
+                    alias=_alias(),
                     bold=color(colorama.Style.BRIGHT),
                     reset=color(colorama.Style.RESET_ALL)))
 
-    print(u'More details - https://github.com/nvbn/thefuck#manual-installation')
+    print(u'More details - https://github.com/Gabriele1807/thefuck#installation')
 
 
 def already_configured(configuration_details):
     print(
-        u"Seems like {bold}fuck{reset} alias already configured!\n"
+        u"Seems like {bold}{alias}{reset} alias already configured!\n"
         u"For applying changes run {bold}{reload}{reset}"
         u" or restart your shell.".format(
+            alias=_alias(),
             bold=color(colorama.Style.BRIGHT),
             reset=color(colorama.Style.RESET_ALL),
             reload=configuration_details.reload))
@@ -126,9 +139,10 @@ def already_configured(configuration_details):
 
 def configured_successfully(configuration_details):
     print(
-        u"{bold}fuck{reset} alias configured successfully!\n"
+        u"{bold}{alias}{reset} alias configured successfully!\n"
         u"For applying changes run {bold}{reload}{reset}"
         u" or restart your shell.".format(
+            alias=_alias(),
             bold=color(colorama.Style.BRIGHT),
             reset=color(colorama.Style.RESET_ALL),
             reload=configuration_details.reload))

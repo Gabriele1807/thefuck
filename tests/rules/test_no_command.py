@@ -1,3 +1,4 @@
+# -*- coding: utf-8 -*-
 import pytest
 from thefuck.rules.no_command import match, get_new_command
 from thefuck.types import Command
@@ -21,6 +22,9 @@ def history_without_current(mocker):
     ('vom file.py', 'vom: not found'),
     ('fucck', 'fucck: not found'),
     ('puthon', "'puthon' is not recognized as an internal or external command"),
+    ('puthon', u"'puthon' non \u00e8 riconosciuto come comando interno o esterno,"),
+    ('puthon', u"Termine 'puthon' non riconosciuto come nome di cmdlet"),
+    ('puthon', u"'puthon' no se reconoce como un comando interno o externo"),
     ('got commit', 'got: command not found'),
     ('gti commit -m "new commit"', 'gti: command not found')])
 def test_match(mocker, script, output):

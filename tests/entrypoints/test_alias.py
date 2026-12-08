@@ -37,3 +37,17 @@ def test_print_alias(mocker):
     print_alias(known_args)
     settings_mock.init.assert_called_once_with(known_args)
     _get_alias_mock.assert_called_once_with(known_args)
+
+
+@pytest.mark.parametrize('name, env, configured, expected', [
+    ('bro', {}, 'fuck', 'bro'),
+    ('THEFUCK_ALIAS_FROM_SETTINGS', {}, 'damn', 'damn'),
+    ('THEFUCK_ALIAS_FROM_SETTINGS', {'TF_ALIAS': 'oops'}, 'damn', 'oops'),
+    (None, {}, 'fuck', 'fuck')])
+def test_resolve_alias_name(settings, os_environ, name, env, configured,
+                            expected):
+    from thefuck.entrypoints.alias import resolve_alias_name
+
+    os_environ.update(env)
+    settings.alias = configured
+    assert resolve_alias_name(name) == expected

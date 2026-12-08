@@ -1,5 +1,6 @@
 # -*- coding: utf-8 -*-
 
+import sys
 import pytest
 import warnings
 from mock import Mock, call, patch
@@ -258,9 +259,12 @@ class TestGetValidHistoryWithoutCurrent(object):
     @pytest.fixture(autouse=True)
     def bins(self, mocker):
         callables = list()
+        # On Windows only files with a `PATHEXT` extension are commands
+        extension = '.exe' if sys.platform == 'win32' else ''
         for name in ['diff', 'ls', 'café']:
             bin_mock = mocker.Mock(name=name)
-            bin_mock.configure_mock(name=name, is_dir=lambda: False)
+            bin_mock.configure_mock(name=name + extension,
+                                    is_dir=lambda: False)
             callables.append(bin_mock)
         path_mock = mocker.Mock(iterdir=mocker.Mock(return_value=callables))
         return mocker.patch('thefuck.utils.Path', return_value=path_mock)
@@ -274,3 +278,31 @@ class TestGetValidHistoryWithoutCurrent(object):
     def test_get_valid_history_without_current(self, script, result):
         command = Command(script, '')
         assert get_valid_history_without_current(command) == result
+
+
+@pytest.mark.parametrize('platform, file_name, names', [
+    ('linux', 'git', ['git']),
+    ('linux', 'script.sh', ['script.sh']),
+    ('win32', 'git.exe', ['git']),
+    ('win32', 'npm.CMD', ['npm']),
+    ('win32', 'kernel32.dll', []),
+    ('win32', 'README', [])])
+def test_executable_names(monkeypatch, os_environ, platform, file_name,
+                          names):
+    from thefuck.utils import _executable_names
+
+    monkeypatch.setattr('thefuck.utils.sys.platform', platform)
+    os_environ['PATHEXT'] = '.COM;.EXE;.BAT;.CMD'
+    assert _executable_names(file_name) == names
+
+
+@pytest.mark.parametrize('env, configured, expected', [
+    ({}, None, 'fuck'),
+    ({}, 'bro', 'bro'),
+    ({'TF_ALIAS': 'damn'}, 'bro', 'damn')])
+def test_get_alias(os_environ, settings, env, configured, expected):
+    from thefuck.utils import get_alias
+
+    os_environ.update(env)
+    settings.alias = configured
+    assert get_alias() == expected

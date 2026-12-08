@@ -10,6 +10,7 @@ from difflib import get_close_matches as difflib_get_close_matches
 from functools import wraps
 from .logs import warn, exception
 from .conf import settings
+from . import const
 from .system import Path
 
 DEVNULL = open(os.devnull, 'w')
@@ -108,6 +109,28 @@ def include_path_in_search(path):
     return not any(path.startswith(x) for x in settings.excluded_search_path_prefixes)
 
 
+def _get_executable_extensions():
+    """Extensions that make a file runnable on Windows (`PATHEXT`)."""
+    pathext = os.environ.get('PATHEXT') or '.COM;.EXE;.BAT;.CMD'
+    return [ext.lower() for ext in pathext.split(';') if ext]
+
+
+def _executable_names(file_name):
+    """Names under which a file in `PATH` can be called.
+
+    On Windows only files with an extension from `PATHEXT` are commands,
+    and they're called without it (`git.exe` -> `git`).
+
+    """
+    if sys.platform != 'win32':
+        return [file_name]
+
+    stem, ext = os.path.splitext(file_name)
+    if stem and ext.lower() in _get_executable_extensions():
+        return [stem]
+    return []
+
+
 @memoize
 def get_all_executables():
     from thefuck.shells import shell
@@ -119,14 +142,16 @@ def get_all_executables():
             return fallback
 
     tf_alias = get_alias()
-    tf_entry_points = ['thefuck', 'fuck']
+    tf_entry_points = ['thefuck', 'fuck', tf_alias]
 
-    bins = [exe.name.decode('utf8') if six.PY2 else exe.name
+    bins = [name
             for path in os.environ.get('PATH', '').split(os.pathsep)
-            if include_path_in_search(path)
+            if path and include_path_in_search(path)
             for exe in _safe(lambda: list(Path(path).iterdir()), [])
             if not _safe(exe.is_dir, True)
-            and exe.name not in tf_entry_points]
+            for name in _executable_names(
+                exe.name.decode('utf8') if six.PY2 else exe.name)
+            if name not in tf_entry_points]
     aliases = [alias.decode('utf8') if six.PY2 else alias
                for alias in shell.get_aliases() if alias != tf_alias]
 
@@ -306,7 +331,15 @@ def get_installation_version():
 
 
 def get_alias():
-    return os.environ.get('TF_ALIAS', 'fuck')
+    """Returns the word used to call The Fuck (`fuck` by default).
+
+    The shell integration exports it as `TF_ALIAS`, otherwise the `alias`
+    setting (written by `thefuck --setup <word>`) is used.
+
+    """
+    return (os.environ.get('TF_ALIAS')
+            or settings.get('alias')
+            or const.DEFAULT_ALIAS)
 
 
 @memoize

@@ -5,6 +5,7 @@ implement `from_shell`, `to_shell`, `app_alias`, `put_to_history` and
 import os
 from psutil import Process
 from .bash import Bash
+from .cmd import Cmd
 from .fish import Fish
 from .generic import Generic
 from .tcsh import Tcsh
@@ -17,7 +18,8 @@ shells = {'bash': Bash,
           'csh': Tcsh,
           'tcsh': Tcsh,
           'powershell': Powershell,
-          'pwsh': Powershell}
+          'pwsh': Powershell,
+          'cmd': Cmd}
 
 
 def _get_shell_from_env():
@@ -36,7 +38,7 @@ def _get_shell_from_proc():
         except TypeError:
             name = proc.name
 
-        name = os.path.splitext(name)[0]
+        name = os.path.splitext(name)[0].lower()
 
         if name in shells:
             return shells[name]()

@@ -73,12 +73,12 @@ class Bash(Generic):
         return u'{}\n'.format(command_script)
 
     def how_to_configure(self):
-        if os.path.join(os.path.expanduser('~'), '.bashrc'):
+        if os.path.isfile(os.path.join(os.path.expanduser('~'), '.bashrc')):
             config = '~/.bashrc'
-        elif os.path.join(os.path.expanduser('~'), '.bash_profile'):
+        elif os.path.isfile(os.path.join(os.path.expanduser('~'), '.bash_profile')):
             config = '~/.bash_profile'
         else:
-            config = 'bash config'
+            config = '~/.bashrc'
 
         return self._create_shell_configuration(
             content=u'eval "$(thefuck --alias)"',
