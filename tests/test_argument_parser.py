@@ -1,6 +1,6 @@
 import pytest
 from thefuck.argument_parser import Parser
-from thefuck.const import ARGUMENT_PLACEHOLDER
+from thefuck.const import ALIAS_FROM_SETTINGS, ARGUMENT_PLACEHOLDER
 
 
 def _args(**override):
@@ -8,16 +8,20 @@ def _args(**override):
             'help': False, 'version': False, 'debug': False,
             'force_command': None, 'repeat': False,
             'enable_experimental_instant_mode': False,
-            'shell_logger': None}
+            'shell_logger': None, 'setup': None, 'uninstall': False}
     args.update(override)
     return args
 
 
 @pytest.mark.parametrize('argv, result', [
     (['thefuck'], _args()),
-    (['thefuck', '-a'], _args(alias='fuck')),
+    (['thefuck', '-a'], _args(alias=ALIAS_FROM_SETTINGS)),
     (['thefuck', '--alias', '--enable-experimental-instant-mode'],
-     _args(alias='fuck', enable_experimental_instant_mode=True)),
+     _args(alias=ALIAS_FROM_SETTINGS, enable_experimental_instant_mode=True)),
+    (['thefuck', '--setup'], _args(setup=ALIAS_FROM_SETTINGS)),
+    (['thefuck', '--setup', 'bro'], _args(setup='bro')),
+    (['thefuck', '--setup', 'bro', '-y'], _args(setup='bro', yes=True)),
+    (['thefuck', '--uninstall'], _args(uninstall=True)),
     (['thefuck', '-a', 'fix'], _args(alias='fix')),
     (['thefuck', 'git', 'branch', ARGUMENT_PLACEHOLDER, '-y'],
      _args(command=['git', 'branch'], yes=True)),

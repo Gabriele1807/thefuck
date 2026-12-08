@@ -110,6 +110,11 @@ class Generic(object):
 
         return quote(s)
 
+    def get_rerun_args(self, script):
+        """Returns `(args, use_shell)` for `Popen` to run `script` again and
+        read its output."""
+        return script, True
+
     def _script_from_history(self, line):
         return line
 

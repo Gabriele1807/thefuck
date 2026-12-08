@@ -14,6 +14,7 @@ from .. import logs, const  # noqa: E402
 from ..shells import shell  # noqa: E402
 from ..conf import settings  # noqa: E402
 from ..system import Path  # noqa: E402
+from ..utils import get_alias  # noqa: E402
 
 
 def _get_shell_pid():
@@ -68,7 +69,7 @@ def _is_second_run():
     if not (isinstance(info, dict) and info.get('pid') == current_pid):
         return False
 
-    return (_get_previous_command() == 'fuck' or
+    return (_get_previous_command() in ('fuck', get_alias()) or
             time.time() - info.get('time', 0) < const.CONFIGURATION_TIMEOUT)
 
 

@@ -1,12 +1,46 @@
 import os
+import sys
 import msvcrt
-import win_unicode_console
 from .. import const
+
+
+def get_console_encoding():
+    """Returns the code page of the attached console (e.g. `cp850`).
+
+    `cmd.exe` reads files (`set /p`) and native programs write to pipes
+    using this code page, not UTF-8 nor the ANSI code page Python uses
+    for files by default.
+
+    """
+    try:
+        import ctypes
+        code_page = ctypes.windll.kernel32.GetConsoleOutputCP()
+    except Exception:
+        return None
+    return 'cp{}'.format(code_page) if code_page else None
+
+
+def _configure_cmd_output():
+    """The `cmd.exe` wrapper redirects our stdout to a file and reads it
+    back with `set /p`, which decodes it with the console code page."""
+    if os.environ.get('TF_SHELL') != 'cmd' or sys.stdout is None \
+            or sys.stdout.isatty() or not hasattr(sys.stdout, 'reconfigure'):
+        return
+
+    encoding = get_console_encoding()
+    if encoding:
+        try:
+            sys.stdout.reconfigure(encoding=encoding, errors='replace')
+        except LookupError:
+            pass
 
 
 def init_output():
     import colorama
-    win_unicode_console.enable()
+    if sys.version_info < (3, 6):
+        import win_unicode_console
+        win_unicode_console.enable()
+    _configure_cmd_output()
     colorama.init()
 
 
@@ -26,7 +60,7 @@ def get_key():
 
 
 def open_command(arg):
-    return 'cmd /c start ' + arg
+    return 'cmd /c start "" ' + arg
 
 
 try:

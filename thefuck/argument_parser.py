@@ -1,7 +1,6 @@
 import sys
 from argparse import ArgumentParser, SUPPRESS
-from .const import ARGUMENT_PLACEHOLDER
-from .utils import get_alias
+from .const import ALIAS_FROM_SETTINGS, ARGUMENT_PLACEHOLDER
 
 
 class Parser(object):
@@ -23,8 +22,21 @@ class Parser(object):
         self._parser.add_argument(
             '-a', '--alias',
             nargs='?',
-            const=get_alias(),
-            help='[custom-alias-name] prints alias for current shell')
+            const=ALIAS_FROM_SETTINGS,
+            metavar='WORD',
+            help='prints alias for current shell, named WORD if given')
+        self._parser.add_argument(
+            '--setup',
+            nargs='?',
+            const=ALIAS_FROM_SETTINGS,
+            metavar='WORD',
+            help='configures every installed shell (bash, zsh, fish, '
+                 'PowerShell, cmd, ...) so WORD (default: fuck) works in all '
+                 'future sessions')
+        self._parser.add_argument(
+            '--uninstall',
+            action='store_true',
+            help='removes the shell integration added by --setup')
         self._parser.add_argument(
             '-l', '--shell-logger',
             action='store',
@@ -57,7 +69,8 @@ class Parser(object):
         group.add_argument(
             '-y', '--yes', '--yeah', '--hard',
             action='store_true',
-            help='execute fixed command without confirmation')
+            help='execute fixed command without confirmation '
+                 '(with --setup: answer yes to every question)')
         group.add_argument(
             '-r', '--repeat',
             action='store_true',

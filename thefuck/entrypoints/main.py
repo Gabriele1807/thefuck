@@ -27,7 +27,14 @@ def main():
     # Check https://github.com/nvbn/thefuck/issues/921 for reference
     elif known_args.alias:
         print_alias(known_args)
-    elif known_args.command or 'TF_HISTORY' in os.environ:
+    elif known_args.setup:
+        from .setup_shells import setup
+        sys.exit(setup(known_args))
+    elif known_args.uninstall:
+        from .setup_shells import uninstall
+        sys.exit(uninstall(known_args))
+    elif (known_args.command or 'TF_HISTORY' in os.environ
+          or 'TF_HISTORY_FILE' in os.environ):
         fix_command(known_args)
     elif known_args.shell_logger:
         try:

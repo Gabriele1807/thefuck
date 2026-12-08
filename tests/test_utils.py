@@ -274,3 +274,31 @@ class TestGetValidHistoryWithoutCurrent(object):
     def test_get_valid_history_without_current(self, script, result):
         command = Command(script, '')
         assert get_valid_history_without_current(command) == result
+
+
+@pytest.mark.parametrize('platform, file_name, names', [
+    ('linux', 'git', ['git']),
+    ('linux', 'script.sh', ['script.sh']),
+    ('win32', 'git.exe', ['git']),
+    ('win32', 'npm.CMD', ['npm']),
+    ('win32', 'kernel32.dll', []),
+    ('win32', 'README', [])])
+def test_executable_names(monkeypatch, os_environ, platform, file_name,
+                          names):
+    from thefuck.utils import _executable_names
+
+    monkeypatch.setattr('thefuck.utils.sys.platform', platform)
+    os_environ['PATHEXT'] = '.COM;.EXE;.BAT;.CMD'
+    assert _executable_names(file_name) == names
+
+
+@pytest.mark.parametrize('env, configured, expected', [
+    ({}, None, 'fuck'),
+    ({}, 'bro', 'bro'),
+    ({'TF_ALIAS': 'damn'}, 'bro', 'damn')])
+def test_get_alias(os_environ, settings, env, configured, expected):
+    from thefuck.utils import get_alias
+
+    os_environ.update(env)
+    settings.alias = configured
+    assert get_alias() == expected

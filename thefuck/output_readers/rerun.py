@@ -1,10 +1,10 @@
 import os
-import shlex
 import six
 from subprocess import Popen, PIPE, STDOUT
 from psutil import AccessDenied, Process, TimeoutExpired
 from .. import logs
 from ..conf import settings
+from ..system import get_console_encoding
 
 
 def _kill_process(proc):
@@ -43,6 +43,31 @@ def _wait_output(popen, is_slow):
         return False
 
 
+def _decode(output):
+    """Native Windows programs write to pipes using the console code page
+    (e.g. `cp850`), not UTF-8."""
+    try:
+        return output.decode('utf-8')
+    except UnicodeDecodeError:
+        encoding = get_console_encoding()
+        if encoding:
+            try:
+                return output.decode(encoding, errors='replace')
+            except LookupError:
+                pass
+        return output.decode('utf-8', errors='replace')
+
+
+def _is_slow(expanded):
+    from ..shells import shell
+
+    try:
+        parts = shell.split_command(expanded)
+    except Exception:
+        parts = expanded.split()
+    return bool(parts) and parts[0] in settings.slow_commands
+
+
 def get_output(script, expanded):
     """Runs the script and obtains stdin/stderr.
 
@@ -54,17 +79,19 @@ def get_output(script, expanded):
     env = dict(os.environ)
     env.update(settings.env)
 
-    if six.PY2:
-        expanded = expanded.encode('utf-8')
+    from ..shells import shell
 
-    split_expand = shlex.split(expanded)
-    is_slow = split_expand[0] in settings.slow_commands if split_expand else False
+    is_slow = _is_slow(expanded)
+    args, use_shell = shell.get_rerun_args(expanded)
+    if six.PY2 and use_shell:
+        args = args.encode('utf-8')
+
     with logs.debug_time(u'Call: {}; with env: {}; is slow: {}'.format(
             script, env, is_slow)):
-        result = Popen(expanded, shell=True, stdin=PIPE,
+        result = Popen(args, shell=use_shell, stdin=PIPE,
                        stdout=PIPE, stderr=STDOUT, env=env)
         if _wait_output(result, is_slow):
-            output = result.stdout.read().decode('utf-8', errors='replace')
+            output = _decode(result.stdout.read())
             logs.debug(u'Received output: {}'.format(output))
             return output
         else:

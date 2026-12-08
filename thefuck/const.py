@@ -28,7 +28,10 @@ ALL_ENABLED = _GenConst('All rules enabled')
 DEFAULT_RULES = [ALL_ENABLED]
 DEFAULT_PRIORITY = 1000
 
-DEFAULT_SETTINGS = {'rules': DEFAULT_RULES,
+DEFAULT_ALIAS = 'fuck'
+
+DEFAULT_SETTINGS = {'alias': DEFAULT_ALIAS,
+                    'rules': DEFAULT_RULES,
                     'exclude_rules': [],
                     'wait_command': 3,
                     'require_confirmation': True,
@@ -46,7 +49,8 @@ DEFAULT_SETTINGS = {'rules': DEFAULT_RULES,
                     'env': {'LC_ALL': 'C', 'LANG': 'C', 'GIT_TRACE': '1'},
                     'excluded_search_path_prefixes': []}
 
-ENV_TO_ATTR = {'THEFUCK_RULES': 'rules',
+ENV_TO_ATTR = {'THEFUCK_ALIAS': 'alias',
+               'THEFUCK_RULES': 'rules',
                'THEFUCK_EXCLUDE_RULES': 'exclude_rules',
                'THEFUCK_WAIT_COMMAND': 'wait_command',
                'THEFUCK_REQUIRE_CONFIRMATION': 'require_confirmation',
@@ -64,17 +68,23 @@ ENV_TO_ATTR = {'THEFUCK_RULES': 'rules',
 
 SETTINGS_HEADER = u"""# The Fuck settings file
 #
-# The rules are defined as in the example bellow:
+# The rules are defined as in the example below:
 #
 # rules = ['cd_parent', 'git_push', 'python_command', 'sudo']
 #
 # The default values are as follows. Uncomment and change to fit your needs.
-# See https://github.com/nvbn/thefuck#settings for more information.
+# See https://github.com/Gabriele1807/thefuck#settings for more information.
+#
+# `alias` is the word you type to fix the previous command; change it with
+# `thefuck --setup <word>` so that every shell gets updated.
 #
 
 """
 
 ARGUMENT_PLACEHOLDER = 'THEFUCK_ARGUMENT_PLACEHOLDER'
+
+# Used by `--alias` / `--setup` without a value: take the word from settings.
+ALIAS_FROM_SETTINGS = 'THEFUCK_ALIAS_FROM_SETTINGS'
 
 CONFIGURATION_TIMEOUT = 60
 
