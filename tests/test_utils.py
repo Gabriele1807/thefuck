@@ -1,5 +1,6 @@
 # -*- coding: utf-8 -*-
 
+import sys
 import pytest
 import warnings
 from mock import Mock, call, patch
@@ -258,9 +259,12 @@ class TestGetValidHistoryWithoutCurrent(object):
     @pytest.fixture(autouse=True)
     def bins(self, mocker):
         callables = list()
+        # On Windows only files with a `PATHEXT` extension are commands
+        extension = '.exe' if sys.platform == 'win32' else ''
         for name in ['diff', 'ls', 'café']:
             bin_mock = mocker.Mock(name=name)
-            bin_mock.configure_mock(name=name, is_dir=lambda: False)
+            bin_mock.configure_mock(name=name + extension,
+                                    is_dir=lambda: False)
             callables.append(bin_mock)
         path_mock = mocker.Mock(iterdir=mocker.Mock(return_value=callables))
         return mocker.patch('thefuck.utils.Path', return_value=path_mock)

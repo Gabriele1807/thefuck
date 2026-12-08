@@ -31,6 +31,8 @@ class Powershell(Generic):
         return 'powershell'
 
     def app_alias(self, alias_name):
+        # `[datetime]::Now` and not `Get-Date` for Add-History: Windows
+        # PowerShell 5.1 rejects dates wrapped in a PSObject.
         # Plain ASCII on purpose: Windows PowerShell 5.1 reads profiles
         # without BOM using the ANSI code page. Every statement ends with `;`
         # because `iex "$(thefuck --alias)"` joins the lines with spaces.
@@ -59,12 +61,12 @@ class Powershell(Generic):
     }};
     if (-not [string]::IsNullOrWhiteSpace($tfCommand)) {{
         try {{ [Microsoft.PowerShell.PSConsoleReadLine]::AddToHistory($tfCommand); }} catch {{ }};
-        $tfStart = Get-Date;
+        $tfStart = [datetime]::Now;
         try {{
             Invoke-Expression $tfCommand;
         }} finally {{
             try {{
-                Add-History -InputObject ([pscustomobject]@{{ CommandLine = $tfCommand; ExecutionStatus = 'Completed'; StartExecutionTime = $tfStart; EndExecutionTime = (Get-Date) }});
+                Add-History -ErrorAction Stop -InputObject ([pscustomobject]@{{ CommandLine = $tfCommand; ExecutionStatus = [System.Management.Automation.Runspaces.PipelineState]::Completed; StartExecutionTime = $tfStart; EndExecutionTime = [datetime]::Now }});
             }} catch {{ }};
         }};
     }};

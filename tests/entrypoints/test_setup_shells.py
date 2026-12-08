@@ -182,6 +182,7 @@ class TestGetTargets(object):
     @pytest.fixture(autouse=True)
     def home(self, tmp_path, monkeypatch, os_environ):
         os_environ['HOME'] = str(tmp_path)
+        os_environ['USERPROFILE'] = str(tmp_path)  # `~` on Windows
         monkeypatch.setattr(setup_shells, 'IS_WINDOWS', False)
         monkeypatch.setattr(setup_shells, '_which', lambda _: None)
         return tmp_path
@@ -229,6 +230,7 @@ class TestSetup(object):
     @pytest.fixture(autouse=True)
     def environment(self, tmp_path, monkeypatch, os_environ, settings):
         os_environ['HOME'] = str(tmp_path)
+        os_environ['USERPROFILE'] = str(tmp_path)  # `~` on Windows
         os_environ['XDG_CONFIG_HOME'] = str(tmp_path.joinpath('.config'))
         os_environ['SHELL'] = '/bin/bash'
         monkeypatch.setattr(setup_shells, 'IS_WINDOWS', False)

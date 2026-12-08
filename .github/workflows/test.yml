@@ -20,7 +20,7 @@ jobs:
     strategy:
       matrix:
         os: [ubuntu-latest, macos-latest, windows-latest]
-        python-version: ["3.8", "3.10", "3.12", "3.13"]
+        python-version: ["3.10", "3.12", "3.13"]
       fail-fast: false
     runs-on: ${{ matrix.os }}
     steps:
@@ -60,7 +60,7 @@ jobs:
         run: |
           . $PROFILE.CurrentUserAllHosts
           Set-Location $env:GITHUB_WORKSPACE
-          Add-History -InputObject ([pscustomobject]@{ CommandLine = 'git stauts'; ExecutionStatus = 'Completed'; StartExecutionTime = (Get-Date); EndExecutionTime = (Get-Date) })
+          Add-History -InputObject ([pscustomobject]@{ CommandLine = 'git stauts'; ExecutionStatus = [System.Management.Automation.Runspaces.PipelineState]::Completed; StartExecutionTime = [datetime]::Now; EndExecutionTime = [datetime]::Now })
           $out = bro -y | Out-String
           $out
           if ($out -notmatch 'On branch|HEAD detached') { throw 'bro did not run git status' }
@@ -69,7 +69,7 @@ jobs:
         run: |
           . $PROFILE.CurrentUserAllHosts
           Set-Location $env:GITHUB_WORKSPACE
-          Add-History -InputObject ([pscustomobject]@{ CommandLine = 'git stauts'; ExecutionStatus = 'Completed'; StartExecutionTime = (Get-Date); EndExecutionTime = (Get-Date) })
+          Add-History -InputObject ([pscustomobject]@{ CommandLine = 'git stauts'; ExecutionStatus = [System.Management.Automation.Runspaces.PipelineState]::Completed; StartExecutionTime = [datetime]::Now; EndExecutionTime = [datetime]::Now })
           $out = bro -y | Out-String
           $out
           if ($out -notmatch 'On branch|HEAD detached') { throw 'bro did not run git status' }
@@ -78,7 +78,7 @@ jobs:
         run: |
           iex "$(thefuck --alias oops)"
           Set-Location $env:GITHUB_WORKSPACE
-          Add-History -InputObject ([pscustomobject]@{ CommandLine = 'git stauts'; ExecutionStatus = 'Completed'; StartExecutionTime = (Get-Date); EndExecutionTime = (Get-Date) })
+          Add-History -InputObject ([pscustomobject]@{ CommandLine = 'git stauts'; ExecutionStatus = [System.Management.Automation.Runspaces.PipelineState]::Completed; StartExecutionTime = [datetime]::Now; EndExecutionTime = [datetime]::Now })
           $out = oops -y | Out-String
           $out
           if ($out -notmatch 'On branch|HEAD detached') { throw 'oops did not run git status' }
